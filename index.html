@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MeetingMeter — Meeting Cost & Agenda Timer | Meeting chale, meter chale</title>
+<meta name="description" content="MeetingMeter shows the live rupee cost of any meeting as it runs — attendee burn rate, agenda timer, decisions log, efficiency score and saved history. 100% in-browser, no login.">
+<meta name="theme-color" content="#17201b">
+<meta property="og:title" content="MeetingMeter — Meeting Cost & Agenda Timer">
+<meta property="og:description" content="Meeting chale, meter chale. Live cost ticker, agenda timer, decisions log and efficiency score — free, in-browser.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2317201b'/%3E%3Ccircle cx='32' cy='36' r='17' fill='none' stroke='%23e8a33d' stroke-width='5'/%3E%3Cpath d='M32 27v9l7 5' stroke='%23f6f1e7' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3Cpath d='M25 10h14' stroke='%23e4572e' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="MeetingMeter home">
+    <span class="brand-mark" aria-hidden="true">◷</span>
+    <span>Meeting<b>Meter</b></span>
+  </a>
+  <span class="privacy-pill">🔒 Data sirf browser mein</span>
+</header>
+
+<main class="wrap">
+  <section class="hero rise">
+    <p class="eyebrow">Meeting cost · Agenda timer · Decisions log</p>
+    <h1>Meeting chale,<br><em>meter chale.</em></h1>
+    <p class="lede">Har meeting ki asli keemat, live — jaise-jaise minute badhte hain, rupee bhi badhta hai. Agenda tick karo, decisions likho, aur dekho meeting paisa-vasool thi ya sirf chai-vasool.</p>
+    <div class="preset-row" role="group" aria-label="Meeting presets">
+      <span class="preset-label">Preset:</span>
+      <button type="button" class="chip" data-preset="standup">⚡ Daily standup</button>
+      <button type="button" class="chip" data-preset="sprint">🗂️ Sprint planning</button>
+      <button type="button" class="chip" data-preset="client">🤝 Client call</button>
+      <button type="button" class="chip" data-preset="allhands">📣 All-hands</button>
+    </div>
+    <p class="sample-note" id="sampleNote">🧪 Sample meeting loaded hai — apne log aur rate daalo, ya <button type="button" class="link-btn" id="freshBtn">fresh start karo</button>.</p>
+  </section>
+
+  <section class="meter-card rise" aria-label="Live meeting meter">
+    <div class="meter-head">
+      <label class="title-wrap">
+        <span>Meeting ka naam</span>
+        <input id="meetingTitle" type="text" maxlength="60" value="Sprint Planning — Sample" autocomplete="off">
+      </label>
+      <span class="live-badge" id="liveBadge"><i aria-hidden="true"></i> Tayyaar</span>
+    </div>
+
+    <div class="meter-grid">
+      <div class="cost-block">
+        <span class="cost-label">Ab tak ka kharcha</span>
+        <div class="cost" id="costNow">₹0</div>
+        <div class="cost-sub"><span id="burnRate">₹0/min</span> · <span id="chaiEq">0 chai ke barabar ☕</span></div>
+        <div class="time-track" role="progressbar" aria-label="Planned time used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="timeTrack">
+          <div class="time-fill" id="timeFill"></div>
+        </div>
+        <div class="time-meta"><span id="timeMeta">0 min / 45 min planned</span><span id="overtimeMeta"></span></div>
+      </div>
+      <div class="clock-block">
+        <div class="clock" id="clock" role="timer" aria-label="Elapsed meeting time">00:00</div>
+        <div class="clock-sub" id="clockSub">planned 45 min</div>
+        <div class="score-ring" aria-label="Efficiency score">
+          <svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true">
+            <circle cx="42" cy="42" r="36" class="ring-bg"></circle>
+            <circle cx="42" cy="42" r="36" class="ring-fg" id="scoreRing"></circle>
+          </svg>
+          <div class="score-num"><b id="scoreNum">—</b><span>efficiency</span></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="verdict" id="verdict">▶ Start dabao — meter chal padega. Agenda tick karte jao, score badhta jayega.</p>
+
+    <div class="controls">
+      <button type="button" class="btn primary" id="startBtn">▶ Meeting shuru karo</button>
+      <button type="button" class="btn" id="resetBtn">↺ Timer reset</button>
+      <button type="button" class="btn" id="saveBtn">💾 History mein save</button>
+      <button type="button" class="btn" id="copyBtn">📋 Summary copy</button>
+    </div>
+    <div class="try-row">
+      <span>Try karna hai?</span>
+      <button type="button" class="chip small" data-add-min="1">+1 min</button>
+      <button type="button" class="chip small" data-add-min="10">+10 min</button>
+      <button type="button" class="chip small" data-add-min="30">+30 min</button>
+      <span class="try-hint">time aage badha ke kharcha dekho</span>
+    </div>
+  </section>
+
+  <section class="stats rise" aria-label="Meeting statistics">
+    <div class="stat"><b id="statPeople">0</b><span>log meeting mein</span></div>
+    <div class="stat"><b id="statPerMin">₹0</b><span>har minute</span></div>
+    <div class="stat"><b id="statProjected">₹0</b><span>planned kharcha</span></div>
+    <div class="stat"><b id="statAgenda">0%</b><span>agenda complete</span></div>
+  </section>
+
+  <div class="cols">
+    <section class="card rise" aria-labelledby="peopleH">
+      <div class="card-head">
+        <h2 id="peopleH">👥 Kaun-kaun hai?</h2>
+        <span class="card-sub">rate = ₹/hour</span>
+      </div>
+      <div class="quick-roles" role="group" aria-label="Quick add role">
+        <button type="button" class="chip small" data-role="Developer" data-rate="800">+ Developer ₹800</button>
+        <button type="button" class="chip small" data-role="Designer" data-rate="700">+ Designer ₹700</button>
+        <button type="button" class="chip small" data-role="Manager" data-rate="1200">+ Manager ₹1,200</button>
+        <button type="button" class="chip small" data-role="Founder" data-rate="2000">+ Founder ₹2,000</button>
+        <button type="button" class="chip small" data-role="Intern" data-rate="250">+ Intern ₹250</button>
+      </div>
+      <form id="personForm" class="add-form">
+        <input id="personName" type="text" maxlength="30" placeholder="Naam (jaise Priya)" aria-label="Person name" autocomplete="off">
+        <input id="personRate" type="number" min="0" max="100000" step="50" placeholder="₹/hour" aria-label="Hourly rate in rupees">
+        <button type="submit" class="btn small primary">Jodo</button>
+      </form>
+      <p class="hint">Monthly salary hai? ₹80,000/month ≈ ₹500/hour (160 kaam ke ghante).</p>
+      <ul class="people" id="peopleList"></ul>
+      <p class="empty" id="peopleEmpty" hidden>Koi nahi hai abhi — upar se pehla banda jodo, meter tabhi chalega. 👆</p>
+    </section>
+
+    <section class="card rise" aria-labelledby="agendaH">
+      <div class="card-head">
+        <h2 id="agendaH">🗂️ Agenda</h2>
+        <span class="card-sub" id="agendaSub">0/0 done</span>
+      </div>
+      <form id="agendaForm" class="add-form">
+        <input id="agendaTitle" type="text" maxlength="60" placeholder="Topic (jaise Budget review)" aria-label="Agenda topic" autocomplete="off">
+        <input id="agendaMins" type="number" min="1" max="240" step="5" placeholder="min" aria-label="Planned minutes">
+        <button type="submit" class="btn small primary">Jodo</button>
+      </form>
+      <ul class="agenda" id="agendaList"></ul>
+      <p class="empty" id="agendaEmpty" hidden>Agenda khaali hai — bina agenda meeting matlab bina map safar. Ek topic jodo. 🧭</p>
+    </section>
+  </div>
+
+  <section class="card rise" aria-labelledby="decisionsH">
+    <div class="card-head">
+      <h2 id="decisionsH">✅ Decisions &amp; action items</h2>
+      <span class="card-sub" id="decisionsSub">0 likhe hue</span>
+    </div>
+    <form id="decisionForm" class="add-form decision-form">
+      <select id="decisionType" aria-label="Type">
+        <option value="decision">✅ Decision</option>
+        <option value="action">📌 Action item</option>
+      </select>
+      <input id="decisionText" type="text" maxlength="90" placeholder="Kya decide hua? (jaise Launch date 5 Jan pakki)" aria-label="Decision or action item" autocomplete="off">
+      <input id="decisionOwner" type="text" maxlength="20" placeholder="Owner" aria-label="Owner name" autocomplete="off">
+      <button type="submit" class="btn small primary">Likho</button>
+    </form>
+    <ul class="decisions" id="decisionsList"></ul>
+    <p class="empty" id="decisionsEmpty" hidden>Abhi koi decision nahi likha. Meeting ka asli output yahi hai — pehla decision likho, score badhega. ✍️</p>
+  </section>
+
+  <section class="card rise" aria-labelledby="historyH">
+    <div class="card-head">
+      <h2 id="historyH">📚 Pichhli meetings</h2>
+      <span class="card-sub" id="historySub"></span>
+    </div>
+    <div class="chart" id="historyChart" aria-label="Recent meeting costs chart"></div>
+    <ul class="history" id="historyList"></ul>
+    <p class="empty" id="historyEmpty" hidden>History khaali hai — meeting khatm ho to “History mein save” dabao, yahan record ban jayega.</p>
+    <div class="history-actions">
+      <button type="button" class="btn small" id="exportBtn">⬇ JSON export</button>
+      <button type="button" class="btn small danger" id="clearHistoryBtn">History saaf karo</button>
+    </div>
+  </section>
+
+  <section class="how rise" aria-labelledby="howH">
+    <h2 id="howH">Meter kaise kaam karta hai?</h2>
+    <div class="how-grid">
+      <div><b>1 · Log + rate</b><p>Har bande ka ₹/hour rate jodo. Sab ka jod = meeting ka burn rate, ₹ per minute.</p></div>
+      <div><b>2 · Timer + agenda</b><p>Timer chalte hi kharcha live badhta hai. Agenda tick karne se efficiency score upar jata hai.</p></div>
+      <div><b>3 · Decision likho</b><p>Bina decision wali meeting sabse mehngi hoti hai — score mein decisions ka seedha weight hai.</p></div>
+    </div>
+    <p class="fineprint">Rates aur sample data sirf andaaz ke liye hain — apne asli rate daalo. Kuch bhi server pe nahi jata; sab kuch isi browser ke localStorage mein rehta hai.</p>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>MeetingMeter · Built by Siddhesh · <a href="https://siddhesh3586.github.io/">Portfolio dekho →</a></p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="script.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script defer src="gsap-enhance.js"></script>
+</body>
+</html>
