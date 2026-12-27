@@ -187,3 +187,260 @@ ul.people,ul.agenda,ul.decisions,ul.history{list-style:none;margin:.6rem 0 0;pad
   *,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}
   html{scroll-behavior:auto}
 }
+
+/* ============================================================
+   Uniqueness pass — Taxi Fare Meter
+   Black cab-meter box + taxi yellow (#f5c518) + red LED digits:
+   checker-strip accents, condensed uppercase labels, mono fare
+   digits in dark meter windows, square-ish corners with hard
+   offset shadows (pill look killed), agenda as route stops on
+   a dashed route line. Overrides only — all features, ids,
+   content and layout hooks untouched.
+   ============================================================ */
+:root{
+  --paper:#ece7d8; --paper2:#e2dcc8; --ink:#141414; --ink2:#4c4636;
+  --green:#141414; --green2:#141414; --amber:#f5c518; --coral:#e62117;
+  --card:#fffdf4; --line:#d8d2bc;
+  --taxi:#f5c518; --cab:#121212; --led:#ff3524; --receipt:#fffdf4;
+  --shadow:6px 6px 0 rgba(17,17,17,.9);
+  --cond:"Arial Narrow","Liberation Sans Narrow","Roboto Condensed","Helvetica Neue Condensed",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --checker:repeating-conic-gradient(#111 0% 25%,#f5c518 0% 50%);
+}
+html,body{overflow-x:clip}
+body{
+  background:var(--paper); color:var(--ink);
+  /* faint fare-receipt ruling, one cheap repeating gradient */
+  background-image:repeating-linear-gradient(0deg,transparent 0 27px,rgba(20,20,20,.04) 27px 28px);
+}
+body::before{display:none} /* kill the grain overlay */
+
+/* entrance becomes a mechanical tick, not a springy rise */
+.rise{animation:rise .45s steps(5,end) both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pulse{50%{opacity:.2}} /* hard LED blink, no soft scale */
+
+/* ---------- topbar: taxi-yellow cab sign + checker strip ---------- */
+.topbar{
+  background:var(--taxi); backdrop-filter:none; border-bottom:0;
+  padding-bottom:calc(.65rem + 8px);
+}
+.topbar::after{
+  content:""; position:absolute; left:0; right:0; bottom:0; height:8px;
+  background:var(--checker); background-size:16px 16px;
+}
+.brand{font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#111}
+.brand b{color:var(--coral)}
+.brand-mark{
+  background:#111;color:var(--taxi);border:2px solid #111;border-radius:5px;
+  box-shadow:2px 2px 0 rgba(17,17,17,.55);
+}
+.privacy-pill{
+  background:#fff;border:2px solid #111;border-radius:4px;color:#111;
+  font-family:var(--cond);text-transform:uppercase;letter-spacing:.08em;font-weight:700;
+  box-shadow:2px 2px 0 #111;
+}
+
+/* ---------- hero: fare-plate eyebrow, condensed headline ---------- */
+.eyebrow{
+  display:inline-block;background:#111;color:var(--taxi);padding:.28rem .6rem;
+  font-family:var(--cond);letter-spacing:.18em;border-radius:3px;
+}
+h1{font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.01em}
+h1 em{color:var(--coral)}
+h1 em::after{height:.2em;background:var(--taxi);opacity:1;border-radius:0;bottom:.02em}
+.lede{color:var(--ink2)}
+.preset-label{font-family:var(--cond);text-transform:uppercase;letter-spacing:.12em;color:#111}
+.chip{
+  border:2px solid #111;background:#fff;color:#111;border-radius:4px;
+  font-family:var(--cond);text-transform:uppercase;letter-spacing:.05em;font-weight:700;
+  box-shadow:3px 3px 0 #111;transition:transform .12s steps(2,end),box-shadow .12s steps(2,end);
+}
+.chip:hover{transform:translate(-1px,-1px);border-color:#111;box-shadow:4px 4px 0 #111;background:#fff6d6}
+.chip:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+.link-btn{color:#111;text-decoration-color:var(--coral);text-decoration-thickness:2px}
+
+/* ---------- the meter itself: black cab-meter box ---------- */
+.meter-card{
+  background:var(--cab);color:#f4f1e8;border:3px solid #111;border-radius:10px;
+  box-shadow:8px 8px 0 var(--taxi);padding-top:calc(1.3rem + 10px);
+}
+.meter-card::after{ /* checker strip replaces the sheen sweep */
+  content:"";position:absolute;inset:auto;left:0;right:0;top:0;height:10px;
+  background:var(--checker);background-size:20px 20px;
+  transform:none;animation:none;pointer-events:none;
+}
+.title-wrap span,.cost-label{
+  font-family:var(--cond);text-transform:uppercase;letter-spacing:.18em;color:var(--taxi);
+}
+.title-wrap input{
+  font-family:var(--cond);text-transform:uppercase;letter-spacing:.04em;color:#fff;
+  border-bottom:2px dashed #555;
+}
+.title-wrap input:focus{border-bottom-color:var(--taxi)}
+.live-badge{
+  background:#1d1d1d;border:2px solid #555;border-radius:4px;color:#f4f1e8;
+  font-family:var(--cond);text-transform:uppercase;letter-spacing:.12em;
+}
+.live-badge i{border-radius:1px;background:#777} /* square LED */
+.live-badge.running{background:var(--coral);border-color:var(--coral);color:#fff}
+.live-badge.running i{background:#fff;animation:pulse .8s steps(1,end) infinite}
+.live-badge.paused{background:var(--taxi);border-color:var(--taxi);color:#111}
+.live-badge.paused i{background:#111;animation:none}
+
+/* fare window: red LED digits behind dark glass */
+.cost-block{
+  background:#050505;border:2px solid #333;border-radius:6px;padding:.9rem 1rem 1rem;
+  box-shadow:inset 0 0 0 2px #000,inset 0 6px 14px rgba(0,0,0,.9);
+}
+.cost{
+  font-family:var(--mono);font-weight:700;letter-spacing:.02em;color:var(--led);
+  text-shadow:0 0 12px rgba(255,53,36,.5);
+}
+.cost-sub{color:#b8b2a0;font-family:var(--mono);font-size:.9rem}
+#burnRate{color:var(--taxi)}
+.time-track{height:14px;background:#262626;border:1px solid #3a3a3a;border-radius:2px}
+.time-fill{
+  border-radius:0;background:repeating-linear-gradient(45deg,var(--taxi) 0 10px,#d9a90f 10px 20px);
+  transition:width .6s steps(12,end); /* fare ticks up in steps */
+}
+.time-meta{color:#b8b2a0;font-family:var(--mono);font-size:.8rem}
+#overtimeMeta{color:var(--led)}
+.clock{
+  font-family:var(--mono);font-weight:700;color:var(--taxi);background:#050505;
+  border:2px solid #333;border-radius:6px;padding:.15rem .7rem;
+  text-shadow:0 0 10px rgba(245,197,24,.45);
+  box-shadow:inset 0 6px 14px rgba(0,0,0,.9);
+}
+.clock-sub{font-family:var(--cond);text-transform:uppercase;letter-spacing:.16em;color:#b8b2a0}
+.ring-bg{stroke:#2c2c2c}
+.ring-fg{stroke:var(--taxi);stroke-linecap:butt}
+.score-num b{font-family:var(--mono);color:var(--taxi)}
+.score-num span{font-family:var(--cond);color:#999}
+.verdict{
+  background:#1d1d1d;border:1px solid #3a3a3a;border-left:6px solid var(--taxi);
+  border-radius:4px;color:#f4f1e8;
+}
+
+/* ---------- buttons: chunky meter keys ---------- */
+.btn{
+  border:2px solid #111;background:#fff;color:#111;border-radius:5px;
+  font-family:var(--cond);text-transform:uppercase;letter-spacing:.06em;font-weight:700;
+  box-shadow:3px 3px 0 #111;transition:transform .12s steps(2,end),box-shadow .12s steps(2,end);
+}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #111}
+.btn:active{transform:translate(2px,2px) scale(1);box-shadow:1px 1px 0 #111}
+.btn.primary{background:var(--taxi);border-color:#111;color:#111;box-shadow:3px 3px 0 #000}
+.btn.small{border-radius:4px}
+.btn.danger{color:var(--coral)}
+.meter-card .btn:not(.primary){
+  background:#222;border-color:#555;color:#f4f1e8;box-shadow:3px 3px 0 #000;
+}
+.try-row{color:#b8b2a0;font-family:var(--cond);text-transform:uppercase;letter-spacing:.08em}
+.try-row .chip{background:#1d1d1d;color:var(--taxi);border-color:#555;box-shadow:2px 2px 0 #000}
+.try-row .chip:hover{background:#262626}
+.try-hint{color:#8a8574;text-transform:none;letter-spacing:0}
+
+/* ---------- stats: receipt stubs with checker tops ---------- */
+.stat{
+  position:relative;overflow:hidden;background:var(--receipt);border:2px solid #111;
+  border-radius:6px;box-shadow:4px 4px 0 #111;padding-top:calc(1rem + 6px);
+}
+.stat::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:6px;
+  background:var(--checker);background-size:12px 12px;
+}
+.stat b{font-family:var(--mono);letter-spacing:0}
+.stat span{font-family:var(--cond);text-transform:uppercase;letter-spacing:.12em;color:var(--ink2)}
+
+/* ---------- cards: fare-chart panels ---------- */
+.card{
+  background:var(--receipt);border:2px solid #111;border-radius:8px;
+  box-shadow:5px 5px 0 rgba(17,17,17,.85);
+}
+.card h2,.how h2{font-family:var(--cond);text-transform:uppercase;letter-spacing:.05em}
+.card-sub{
+  background:var(--taxi);border:1.5px solid #111;border-radius:3px;color:#111;
+  font-family:var(--mono);font-size:.75rem;padding:.12rem .5rem;
+}
+.add-form input,.add-form select{
+  border:2px solid #111;border-radius:4px;background:#fff;color:#111;
+}
+.add-form input:focus,.add-form select:focus{outline:3px solid var(--taxi);border-color:#111}
+.hint{color:var(--ink2)}
+.row{
+  background:#fff;border:1.5px solid #111;border-radius:5px;
+  animation:rise .35s steps(4,end) both;
+}
+.avatar{border:2px solid #111;border-radius:4px;font-family:var(--cond)}
+.row-main span{color:var(--ink2)}
+.rate-input{border:2px solid #111;border-radius:4px;font-family:var(--mono)}
+.icon-btn{background:#f1ead2;border:1.5px solid #111;border-radius:4px;color:#111}
+.icon-btn:hover{transform:translate(-1px,-1px);background:var(--taxi)}
+.mins-pill{
+  background:#111;color:var(--taxi);border-radius:3px;font-family:var(--mono);
+  font-size:.78rem;padding:.25rem .55rem;
+}
+.tag{
+  border:1.5px solid #111;border-radius:3px;font-family:var(--cond);
+  text-transform:uppercase;letter-spacing:.06em;
+}
+.tag.decision{background:var(--taxi);color:#111}
+.tag.action{background:var(--coral);color:#fff}
+.empty{border:2px dashed #111;border-radius:6px;background:#fff8dd;color:var(--ink2)}
+
+/* ---------- agenda: route stops on a dashed route line ---------- */
+ul.agenda{position:relative;padding-left:26px}
+ul.agenda::before{
+  content:"";position:absolute;left:12px;top:10px;bottom:10px;
+  border-left:3px dashed #111;
+}
+.agenda .row{position:relative}
+.agenda .check{
+  position:relative;z-index:1;margin-left:-43px;width:32px;height:32px;
+  border-radius:50%;border:3px solid #111;background:var(--taxi);color:#111;
+  font-weight:900;transition:transform .12s steps(2,end),background .12s;
+}
+.agenda .check:hover{transform:scale(1.08)}
+.check.done{background:#111;border-color:#111;color:var(--taxi);transform:none}
+.row.is-done .row-main b{color:var(--ink2)}
+
+/* ---------- history: black fare-graph panel, yellow bars ---------- */
+.chart{background:#111;border:2px solid #111;border-radius:6px}
+.bar{background:var(--taxi);border-radius:2px 2px 0 0;transition:height .6s steps(10,end)}
+.bar-wrap b{font-family:var(--mono);color:var(--taxi)}
+.bar-wrap span{color:#cfc9b8;font-family:var(--cond);text-transform:uppercase;letter-spacing:.06em}
+.chart-empty{color:#cfc9b8}
+
+/* ---------- how it works: fare-chart cards ---------- */
+.how-grid div{
+  background:var(--receipt);border:2px solid #111;border-radius:6px;
+  box-shadow:4px 4px 0 #111;
+}
+.how-grid b{
+  font-family:var(--cond);text-transform:uppercase;letter-spacing:.08em;
+  box-shadow:inset 0 -.45em 0 var(--taxi);
+}
+.how-grid p{color:var(--ink2)}
+.fineprint{color:var(--ink2)}
+
+/* ---------- footer + toast ---------- */
+.footer{position:relative;border-top:0;color:var(--ink2);padding-top:calc(1.4rem + 10px)}
+.footer::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:10px;
+  background:var(--checker);background-size:20px 20px;
+}
+.footer a{color:#111;text-decoration-color:var(--taxi);text-decoration-thickness:3px}
+.toast{
+  background:#111;color:var(--taxi);border:2px solid var(--taxi);border-radius:5px;
+  font-family:var(--mono);box-shadow:4px 4px 0 rgba(17,17,17,.6);
+}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+
+@media (max-width:760px){
+  .meter-card{box-shadow:5px 5px 0 var(--taxi)}
+  .card{box-shadow:4px 4px 0 rgba(17,17,17,.85)}
+  ul.agenda{padding-left:22px}
+  ul.agenda::before{left:10px}
+  .agenda .check{margin-left:-41px}
+}

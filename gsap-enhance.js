@@ -1,11 +1,15 @@
-/* GSAP Enhance — shared premium animation layer for Siddhesh's sites.
+/* MeetingMeter — "Taxi Fare Meter" motion (uniqueness pass).
+   Animation personality: mechanical tick / clunk. Elements drop in
+   short stepped increments (steps() ease) with a tiny rotation
+   settle, like a meter flag flipping down and fare digits clicking
+   over one by one — no smooth fades, no springy bounce.
    Safe by design:
    - No GSAP (CDN fail / offline)  -> does nothing, site works as before.
    - prefers-reduced-motion        -> does nothing.
-   - Never hides content via CSS; initial states are set by GSAP only.
-   - Transform/opacity only. No scroll-jacking, no pinning, no blur/filter.
-   - Never animates canvas, editors, inputs, video/ASCII stages, app screens,
-     or elements the site's own .reveal system already handles.
+   - Never hides content via CSS; initial states come from gsap.from only.
+   - Transform/opacity only. Containers only — inputs, buttons and
+     other interactive controls' internals are never animated.
+   - Safety timer force-clears any leftover hidden state.
    - Idempotent: a second run is a no-op. */
 (function () {
   "use strict";
@@ -20,125 +24,87 @@
   var hasST = typeof window.ScrollTrigger !== "undefined";
   if (hasST) gsap.registerPlugin(window.ScrollTrigger);
 
-  var fine = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+  var animated = []; // every element we touch, for the safety timer
 
-  /* Elements we must never touch: app stages, canvases, editors, inputs,
-     inactive SPA views/screens, dialogs, and the site's own .reveal items. */
-  var EXCLUDE =
-    "canvas, textarea, input, select, [contenteditable], [hidden], " +
-    ".studio, .stage, .stage-wrap, .controls, .editor, .code-editor, " +
-    ".screen, .view, .sheet, .modal, .auth-sheet, dialog, .reveal";
+  /* One meter clunk: drop from just above in 4 hard steps, flag
+     tilts as it falls, then settles flat with a short power4 stop.
+     Stagger makes batches click over like fare digits. */
+  function clunkIn(targets, opts) {
+    opts = opts || {};
+    var list = (targets || []).filter(function (el) { return !!el; });
+    if (!list.length) return;
+    list.forEach(function (el) { animated.push(el); });
+    gsap.from(list, {
+      y: -16,
+      rotation: -1.1,
+      autoAlpha: 0,
+      transformOrigin: "top left",
+      duration: opts.duration || 0.4,
+      stagger: opts.stagger != null ? opts.stagger : 0.07,
+      delay: opts.delay || 0,
+      ease: "steps(4)",
+      overwrite: "auto",
+      clearProps: "transform,opacity,visibility",
+      scrollTrigger: opts.scrollTrigger || undefined,
+      onComplete: function () {
+        /* the settle: a 2px overshoot clunk back to rest */
+        gsap.fromTo(list, { y: 2 }, {
+          y: 0, duration: 0.12, ease: "power4.out",
+          stagger: opts.stagger != null ? opts.stagger : 0.07,
+          clearProps: "transform"
+        });
+      }
+    });
+  }
 
-  function excluded(el) {
-    return !el || (el.closest && el.closest(EXCLUDE));
-  }
-  function pick(sel, root) {
-    var list = (root || document).querySelectorAll(sel);
-    var out = [];
-    for (var i = 0; i < list.length; i++) if (!excluded(list[i])) out.push(list[i]);
-    return out;
-  }
   function visible(el) {
+    if (!el) return false;
     var r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   }
+  function pick(sel) {
+    return Array.prototype.slice.call(document.querySelectorAll(sel)).filter(visible);
+  }
 
   function run() {
-    /* ---------- 1. Header / nav entrance ---------- */
-    var header = document.querySelector("header");
-    if (header && visible(header)) {
-      gsap.from(header, { y: -18, autoAlpha: 0, duration: 0.7, ease: "power3.out", clearProps: "transform,opacity,visibility" });
-    }
+    /* 1. Cab sign drops in first. */
+    clunkIn([document.querySelector(".topbar")], { duration: 0.35 });
 
-    /* ---------- 2. Hero entrance ----------
-       Active SPA view/screen heroes are allowed (PyForge home, VIRALCUT home);
-       inactive ones stay untouched. */
-    var hero = document.querySelector(".hero") ||
-      document.querySelector(".view.is-active .hero, .screen.active .hero") ||
-      document.querySelector(".view.is-active, .screen.active");
-    if (hero) {
-      var bits = [];
-      var h1 = hero.querySelector("h1");
-      if (h1 && !h1.classList.contains("reveal")) bits.push(h1);
-      var subs = hero.querySelectorAll(":scope > p, .hero-sub, .subtitle, .lede, .tagline");
-      for (var i = 0; i < subs.length && bits.length < 4; i++) {
-        if (!subs[i].classList.contains("reveal")) bits.push(subs[i]);
-      }
-      var ctas = hero.querySelectorAll(".hero-cta, .cta-row, .hero-actions, .btn-row");
-      for (var j = 0; j < ctas.length && bits.length < 6; j++) {
-        if (!ctas[j].classList.contains("reveal")) bits.push(ctas[j]);
-      }
-      bits = bits.filter(visible);
-      if (bits.length) {
-        gsap.from(bits, {
-          y: 28, autoAlpha: 0, duration: 0.85, stagger: 0.1,
-          ease: "power3.out", delay: 0.08, clearProps: "transform,opacity,visibility"
-        });
-      }
-    }
+    /* 2. Hero: fare plate, headline, lede, preset keys, sample note —
+       each clicks in like the next digit on the meter. */
+    clunkIn(pick(".hero .eyebrow, .hero h1, .hero .lede, .hero .preset-row, .hero .sample-note"),
+      { delay: 0.1, stagger: 0.09, duration: 0.42 });
 
-    /* ---------- 3. Scroll reveals (sections' headings + cards) ----------
-       Skips .reveal (site's own system) and all excluded zones.
-       once:true, transform/opacity only — zero ongoing cost after entry. */
-    if (hasST) {
-      var targets = pick(
-        "main section > h2, .section-head, .card, .panel, .tile, " +
-        ".feature-card, .price-card, .pricing-card, .stat, .skill-tile"
-      ).filter(function (el) {
-        return visible(el) && !(hero && hero.contains(el));
-      });
-      /* De-dupe nested matches (a .panel inside a .card etc.). */
-      targets = targets.filter(function (el, idx) {
-        return !targets.some(function (other, j) { return j !== idx && other.contains(el); });
-      });
-      if (targets.length) {
-        gsap.set(targets, { y: 26, autoAlpha: 0 });
-        window.ScrollTrigger.batch(targets, {
-          start: "top 92%",
-          once: true,
-          onEnter: function (batch) {
-            gsap.to(batch, {
-              y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.07,
-              ease: "power3.out", overwrite: true,
-              clearProps: "transform,opacity,visibility"
-            });
-          }
-        });
-        /* Safety net: anything still hidden after 4s (e.g. layout shift)
-           is force-shown. Content must never stay invisible. */
-        setTimeout(function () {
-          targets.forEach(function (el) {
-            if (gsap.getProperty(el, "opacity") === 0) {
-              gsap.set(el, { clearProps: "transform,opacity,visibility" });
-            }
-          });
-        }, 4000);
-      }
+    /* 3. The meter box itself: the big flag-flip. Container only —
+       the title input and control keys inside are never targeted. */
+    clunkIn([document.querySelector(".meter-card")], { delay: 0.45, duration: 0.5 });
 
-      /* ---------- 4. Subtle parallax on decorative glows ---------- */
-      var orbs = pick(".orb, .glow, .blob, .hero-glow, .bg-glow").filter(visible);
-      orbs.slice(0, 4).forEach(function (orb) {
-        gsap.to(orb, {
-          yPercent: 18, ease: "none",
-          scrollTrigger: { trigger: orb.parentElement || document.body, start: "top bottom", end: "bottom top", scrub: 0.6 }
+    /* 4. Stat stubs click over left to right, fare-digit style. */
+    clunkIn(pick(".stats .stat"), { delay: 0.75, stagger: 0.06, duration: 0.35 });
+
+    /* 5. Fare-chart cards + footer clunk in on scroll. */
+    var below = pick(".cols .card, main > .card, .how, .footer");
+    if (hasST && below.length) {
+      below.forEach(function (el) {
+        clunkIn([el], {
+          duration: 0.42,
+          scrollTrigger: { trigger: el, start: "top 94%", once: true }
         });
       });
+    } else {
+      clunkIn(below, { delay: 0.9, stagger: 0.08 });
     }
 
-    /* ---------- 5. Magnetic primary buttons (desktop only) ---------- */
-    if (fine) {
-      var btns = pick(".btn-primary, .cta-primary, a.btn, button.btn").filter(visible).slice(0, 10);
-      btns.forEach(function (btn) {
-        var xTo = gsap.quickTo(btn, "x", { duration: 0.35, ease: "power3.out" });
-        var yTo = gsap.quickTo(btn, "y", { duration: 0.35, ease: "power3.out" });
-        btn.addEventListener("pointermove", function (e) {
-          var r = btn.getBoundingClientRect();
-          xTo((e.clientX - r.left - r.width / 2) * 0.18);
-          yTo((e.clientY - r.top - r.height / 2) * 0.28);
-        });
-        btn.addEventListener("pointerleave", function () { xTo(0); yTo(0); });
+    /* Safety net: nothing may stay hidden. Force-clear every touched
+       element after 3.5s (covers ScrollTrigger/layout-shift edge cases;
+       below-fold items simply lose their entrance, never their content). */
+    setTimeout(function () {
+      animated.forEach(function (el) {
+        if (gsap.getProperty(el, "opacity") === 0) {
+          gsap.set(el, { clearProps: "transform,opacity,visibility" });
+        }
       });
-    }
+    }, 3500);
   }
 
   if (document.readyState === "loading") {
